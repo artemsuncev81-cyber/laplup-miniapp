@@ -876,7 +876,7 @@ function setView(view) {
 }
 
 /* ============================================================
-   PLACE ORDER
+   PLACE ORDER (ОТПРАВКА В TELEGRAM)
    ============================================================ */
 function placeOrder() {
   if (state.cart.length === 0) { hapticError(); return; }
@@ -896,6 +896,23 @@ function placeOrder() {
   state.cart = [];
   updateCartBadge();
   hapticSuccess();
+
+  // --- ОТПРАВКА ЗАКАЗА НА CLOUDFLARE WORKER ---
+  const WORKER_URL = 'https://snowy-star-ec31.artemsuncev81.workers.dev';
+  
+  const username = state.user.username ? '@' + state.user.username : (state.user.first_name || 'Гость');
+  const itemsText = order.items.map(i => `${i.name} (${i.qty} шт.)`).join(', ');
+
+  fetch(WORKER_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      user: username,
+      items: itemsText,
+      total: order.total.toFixed(2)
+    })
+  }).catch(e => console.error('Ошибка отправки в ТГ', e));
+  // --------------------------------------------
 
   const message = `Заказ № ${order.id}\nСумма: ${order.total.toFixed(2)} BYN\n\nМы позвоним в течение 5 минут.`;
 
